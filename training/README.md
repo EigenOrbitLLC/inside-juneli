@@ -2,7 +2,7 @@
 
 This is the code that taught Juneli, tidied so that it can be read. `python check.py` fills it with the published weights and compares every part with the published files.
 
-We tidied it after our own run. With the finished weights it gives exactly the published voice, and we ran every step on a small set of clips. A full training with this tidied version is still to come.
+We tidied it after our own run. With the finished weights it gives exactly the published voice. We also taught a second voice with it for 10,000 rounds, 25 minutes: its errors stayed within 7 % of the first run's from round 100 on. You can hear that second voice learn in chapter 9 of the page. The rest of the way, and the sound network's teacher, we have not run again with this version.
 
 ## What you need
 

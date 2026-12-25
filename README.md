@@ -26,7 +26,7 @@ Then open http://localhost:8000. If you prefer one file that opens with a double
 6. **Sound.** See one frame become 961 tones and then sound.
 7. **Every layer.** Open any layer: its numbers now, its weights, its equation.
 8. **Break it.** Switch parts off, change the noise or the style, and hear what they were for.
-9. **How it learned.** The curves of the real training run.
+9. **How it learned.** The curves of the real training run, and one sentence spoken by copies kept along the way.
 10. **The files.** All 28.9 million numbers and all 3,085 operations.
 
 ## Teach one yourself
@@ -44,7 +44,7 @@ Then open http://localhost:8000. If you prefer one file that opens with a double
 | `js/textrules.js`, `lexicon/` | numbers, dates, money and English words into spoken Nepali |
 | `js/signmap.js` | the map of the letter space |
 | `model/` | the voice, 62 MB |
-| `data/training.json` | the curves in chapter 9 |
+| `data/training.json` | the curves and early pictures in chapter 9 |
 | `training/` | how it was taught |
 
 ## Check it

@@ -54,7 +54,7 @@ def work(job):
             index.append(dict(text=text, voice=voice, style=style, off=at, n=len(q)))
             at += len(q)
             pictures.append(q)
-        except Exception as e: bad += 1; print("left out", path, repr(e)[:90], flush=True)
+        except Exception as e: bad += 1; print("left out", ascii(path), ascii(e)[:90], flush=True)
     if pictures:
         np.save(os.path.join(out, f"mel_{part:02d}.npy"), np.concatenate(pictures))
         with open(os.path.join(out, f"mel_{part:02d}.jsonl"), "w", encoding="utf-8") as f:

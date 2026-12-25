@@ -7,6 +7,8 @@ import numpy as np, onnx, torch
 from onnx import numpy_helper
 from model import Voice, Vocoder, to_signs
 
+sys.stdout.reconfigure(encoding="utf-8")                                      # Windows would stop at a Nepali letter otherwise
+
 folder = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parent.parent / "model")
 
 
