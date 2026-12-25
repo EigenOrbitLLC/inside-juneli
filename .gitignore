@@ -1,0 +1,5 @@
+inside-juneli.html
+__pycache__/
+*.pyc
+training/data/
+training/out_*/

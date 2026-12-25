@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "If you use this page or its training code, please cite the voice it shows, and cite Rasa, the recordings it learned from (see references)."
+type: software
+title: "Inside Juneli: a small Nepali voice, layer by layer"
+version: 1.0.0
+date-released: 2026-12-25
+abstract: "A page that runs a small Nepali text-to-speech network in the browser and shows every layer, with the code that taught it."
+authors:
+  - family-names: Kaphle
+    given-names: Aaron
+    affiliation: "EigenOrbit LLC"
+  - name: "EigenOrbit LLC"
+    website: "https://eigenorbit.ai/"
+    email: hello@eigenorbit.ai
+repository-code: "https://github.com/EigenOrbitLLC/inside-juneli"
+license:
+  - Apache-2.0
+  - CC-BY-4.0
+preferred-citation:
+  type: software
+  title: "Juneli: a small Nepali voice"
+  doi: 10.5281/zenodo.25623349
+  year: 2026
+  authors:
+    - family-names: Kaphle
+      given-names: Aaron
+    - name: "EigenOrbit LLC"
+references:
+  - type: conference-paper
+    title: "Rasa: Building Expressive Speech Synthesis Systems for Indian Languages in Low-resource Settings"
+    authors:
+      - family-names: Srinivasa Varadhan
+        given-names: Praveen
+      - family-names: Sankar
+        given-names: Ashwin
+      - family-names: Raju
+        given-names: Giri
+      - family-names: Khapra
+        given-names: "Mitesh M."
+    year: 2024
+    collection-title: "Proc. INTERSPEECH 2024"
