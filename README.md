@@ -4,7 +4,9 @@ See how a voice made of numbers works. Type a Nepali sentence, hear it, and watc
 
 [Juneli](https://github.com/EigenOrbitLLC/nepali-voice) (जुनेली, "moonlit") is our small Nepali text-to-speech model. This page runs the same three files that we publish, inside your browser. Nothing is sent anywhere: no server, no account, no library.
 
-## Open it
+**Open it: https://eigenorbitllc.github.io/inside-juneli/** The network is a 60 MB download. A stored first sentence is there at once, so you can look around while it loads.
+
+## Run your own copy
 
 You need a current browser and any small web server:
 
@@ -14,7 +16,7 @@ cd inside-juneli
 python -m http.server 8000
 ```
 
-Then open http://localhost:8000. If you prefer one file that opens with a double-click and works offline, run `python build.py`. It writes `inside-juneli.html` (83 MB).
+Then open http://localhost:8000. If you prefer one file that opens with a double-click and works offline, run `python build.py`. It writes `inside-juneli.html` (85 MB).
 
 ## What you can do there
 
@@ -38,6 +40,7 @@ Then open http://localhost:8000. If you prefer one file that opens with a double
 | | |
 |---|---|
 | `index.html`, `style.css`, `js/app.js`, `js/ui.js` | the page |
+| `js/stage.js` | the picture of all neurons, drawn by the graphics chip (WebGL 2) |
 | `js/net.js` | the network, layer by layer, in about 250 lines |
 | `js/kernel.js` | the fast matrix product, written straight into WebAssembly |
 | `js/onnx.js` | reads the model files |
@@ -45,6 +48,7 @@ Then open http://localhost:8000. If you prefer one file that opens with a double
 | `js/signmap.js` | the map of the letter space |
 | `model/` | the voice, 62 MB |
 | `data/training.json` | the curves and early pictures in chapter 9 |
+| `data/first.bin` | a stored run of the first sentence, written by `data/make_first.mjs` |
 | `training/` | how it was taught |
 
 ## Check it

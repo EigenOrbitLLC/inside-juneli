@@ -6,9 +6,9 @@ export const fmt = (n) => Math.round(n).toLocaleString('en-US');
 
 // ---------------------------------------------------------------- colours
 const ramp = (stops) => { const t = new Uint8Array(256 * 3); for (let i = 0; i < 256; i++) { const p = i / 255 * (stops.length - 1), j = Math.min(stops.length - 2, p | 0), f = p - j; for (let c = 0; c < 3; c++) t[i * 3 + c] = stops[j][c] + (stops[j + 1][c] - stops[j][c]) * f; } return t; };
-export const MOON = ramp([[8, 17, 41], [24, 52, 112], [84, 134, 214], [200, 219, 250], [255, 255, 255]]);               // little to much, on the night bands
-export const SIGNED_NIGHT = ramp([[120, 170, 255], [44, 88, 190], [16, 29, 66], [190, 36, 66], [255, 128, 140]]);      // below zero, zero, above zero
-export const SIGNED_DAY = ramp([[31, 95, 208], [146, 178, 235], [241, 243, 248], [236, 150, 162], [200, 16, 46]]);
+export const INK = '#edf6ff', SOFT = '#a5b6dc', LINE = '#1c2f63', BLUE = '#4c8dff', ROSE = '#ff4d6d';
+export const MOON = ramp([[8, 21, 65], [26, 58, 134], [84, 140, 232], [200, 222, 255], [255, 255, 255]]);               // little to much
+export const SIGNED_NIGHT = ramp([[186, 212, 255], [52, 112, 236], [15, 30, 78], [226, 48, 84], [255, 196, 206]]);      // below zero, zero, above zero
 
 // A picture of a table: one pixel per number, stretched by the browser. low is at the bottom when `up`.
 export function picture(canvas, data, rows, cols, { lo, hi, colours = MOON, up = false, byColumn = false, height } = {}) {
@@ -31,18 +31,18 @@ export function lines(node, { x, series, log = false, squash = false, yMax, yMin
   const W = node.clientWidth || 500, H = +node.getAttribute('height'), L = 44, R = 96, T = 12, B = 34, sx = (v) => squash ? Math.sqrt(v) : log ? Math.log10(v) : v;
   const x0 = sx(x[0]), x1 = sx(x.at(-1)), top = yMax ?? Math.max(...series.flatMap((s) => [...s.y])) * 1.05, X = (v) => L + (sx(v) - x0) / (x1 - x0 || 1) * (W - L - R), Y = (v) => H - B - (v - yMin) / (top - yMin) * (H - B - T);
   node.replaceChildren(); node.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const step = nice((top - yMin) / 4); for (let v = Math.ceil(yMin / step) * step; v <= top; v += step) node.append(svg('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#dfe4ee' }), svg('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 13, fill: '#55607a' }, +v.toFixed(2)));
+  const step = nice((top - yMin) / 4); for (let v = Math.ceil(yMin / step) * step; v <= top; v += step) node.append(svg('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: LINE }), svg('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 13, fill: SOFT }, +v.toFixed(2)));
   const ticks = squash ? [0, 1000, 10000, 30000, 60000, 110000].filter((v) => v <= x.at(-1)) : x.length <= 11 ? x : [x[0], x.at(-1)];
-  let lastX = -99; ticks.forEach((v) => { if (X(v) - lastX < 40) return; lastX = X(v); node.append(svg('text', { x: X(v), y: H - 12, 'text-anchor': 'middle', 'font-size': 13, fill: '#55607a' }, tip?.x ? tip.x(v) : fmt(v))); });
-  if (xLabel) node.append(svg('text', { x: W - R + 30, y: H - 12, 'font-size': 13, fill: '#55607a' }, xLabel));
+  let lastX = -99; ticks.forEach((v) => { if (X(v) - lastX < 52 || (xLabel && v !== ticks.at(-1) && X(ticks.at(-1)) - X(v) < 60)) return; lastX = X(v); node.append(svg('text', { x: X(v), y: H - 12, 'text-anchor': 'middle', 'font-size': 13, fill: SOFT }, tip?.x ? tip.x(v) : fmt(v))); });
+  if (xLabel) node.append(svg('text', { x: W - R + 30, y: H - 12, 'font-size': 13, fill: SOFT }, xLabel));
   const ends = [];
   series.forEach((s) => {
     node.append(svg('path', { d: x.map((v, i) => `${i ? 'L' : 'M'}${X(v).toFixed(1)} ${Y(s.y[i]).toFixed(1)}`).join(''), fill: 'none', stroke: s.colour, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-    if (marks) x.forEach((v, i) => node.append(svg('circle', { cx: X(v), cy: Y(s.y[i]), r: 4, fill: s.colour, stroke: '#fff', 'stroke-width': 2 })));
+    if (marks) x.forEach((v, i) => node.append(svg('circle', { cx: X(v), cy: Y(s.y[i]), r: 4, fill: s.colour, stroke: '#041130', 'stroke-width': 2 })));
     let y = Y(s.y.at(-1)) + 4; while (ends.some((e) => Math.abs(e - y) < 16)) y -= 16; ends.push(y);
-    node.append(svg('text', { x: W - R + 10, y, 'font-size': 13, fill: '#121a2f' }, s.name));
+    node.append(svg('text', { x: W - R + 10, y, 'font-size': 13, fill: INK }, s.name));
   });
-  const line = svg('line', { y1: T, y2: H - B, stroke: '#121a2f', 'stroke-width': 1, visibility: 'hidden' }); node.append(line);
+  const line = svg('line', { y1: T, y2: H - B, stroke: INK, 'stroke-width': 1, visibility: 'hidden' }); node.append(line);
   node.onpointermove = (e) => { const r = node.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width; let b = 0; x.forEach((v, i) => { if (Math.abs(X(v) - px) < Math.abs(X(x[b]) - px)) b = i; }); line.setAttribute('x1', X(x[b])); line.setAttribute('x2', X(x[b])); line.setAttribute('visibility', 'visible');
     tipAt(e, [tip?.x ? tip.x(x[b]) : `${fmt(x[b])} ${xLabel}`, ...series.map((s) => `${s.name}: ${(+s.y[b]).toFixed(s.digits ?? 2)}${unit}`)].join('\n')); };
   node.onpointerleave = () => { line.setAttribute('visibility', 'hidden'); tipAt(); };

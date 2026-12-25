@@ -56,9 +56,9 @@ export class Voice {
     const w = numbers(t), d = t.dims;
     if (d.length < 2 || key.endsWith('.dw.weight') || /\/(emb|spk|sty)\.weight$/.test(key)) { this.small.set(key, w); return; }
     const name = key.replace(/\.weight$/, '');
-    if (d.length === 3) { const [N, C, k] = d; this.m.set(name, this.kernel.keep(C * k, N, (i, n) => w[(n * C + i % C) * k + (i / C | 0)])); }   // convolution
-    else if (t.name.startsWith('onnx::')) this.m.set(name, this.kernel.keep(d[0], d[1], (i, n) => w[i * d[1] + n]));                              // [in][out]
-    else this.m.set(name, this.kernel.keep(d[1], d[0], (i, n) => w[n * d[1] + i]));                                                              // [out][in]
+    if (d.length === 3) { const [N, C, k] = d; this.m.set(name, this.kernel.keep(C * k, N, w, (i) => i % C * k + (i / C | 0), C * k)); }            // convolution
+    else if (t.name.startsWith('onnx::')) this.m.set(name, this.kernel.keep(d[0], d[1], w, (i) => i * d[1], 1));                                  // [in][out]
+    else this.m.set(name, this.kernel.keep(d[1], d[0], w, (i) => i, d[1]));                                                                      // [out][in]
   }
   weights(key) { const t = this.raw.get(key); return { data: numbers(t), dims: t.dims, flipped: t.name.startsWith('onnx::') }; }
 
@@ -86,7 +86,7 @@ export class Voice {
     for (let h = 0; h < heads; h++) {
       const cut = (part) => { const y = new Float32Array(T * D); for (let t = 0; t < T; t++) y.set(qkv.subarray(t * 3 * d + part * d + h * D, t * 3 * d + part * d + h * D + D), t * D); return y; };
       const Q = turn(cut(0), T, D), K = turn(cut(1), T, D), V = cut(2);
-      const S = this.kernel.mul(Q, T, this.kernel.once(D, T, (k, n) => K[n * D + k]));
+      const S = this.kernel.mul(Q, T, this.kernel.once(D, T, K, (k) => k, D));
       for (let t = 0; t < T; t++) {                                                // softmax: scores become shares that add up to 1
         const o = t * T; let top = -Infinity, sum = 0;
         for (let i = 0; i < T; i++) top = Math.max(top, S[o + i] /= Math.sqrt(D));
@@ -95,7 +95,7 @@ export class Voice {
       }
       looks.set(S, h * T * T);
       if (this.off.has(name + '.h' + h)) continue;
-      const O = this.kernel.mul(S, T, this.kernel.once(T, D, (k, n) => V[k * D + n]));
+      const O = this.kernel.mul(S, T, this.kernel.once(T, D, V, (k) => k * D, 1));
       for (let t = 0; t < T; t++) mixed.set(O.subarray(t * D, t * D + D), t * d + h * D);
     }
     see?.(name, looks, T); return this.linear(mixed, T, name + '.o');
@@ -218,29 +218,33 @@ export class Voice {
   }
   hear(mel) { const { size, angle } = this.wave(mel); return this.sound(size, angle); }
 
-  // The inverse Fourier transform: 961 waves per frame become 1,920 samples, and neighbouring frames overlap by three quarters.
+  // The inverse Fourier transform, 961 tones -> 1,920 samples, for all frames at once. A tone of strength s and angle p is
+  // s·cos p of a cosine and -s·sin p of a sine. Cosines read the same backwards and sines change their sign, so half the samples do.
+  frames(size, angle) {
+    const n = 1920, T = size.length / 961, C = new Float32Array(T * 961), S = new Float32Array(T * 961), x = new Float32Array(T * n);
+    this.tones ??= [(a) => Math.cos(a), (a) => Math.sin(a)].map((wave) => { const turn = Float32Array.from({ length: n }, (_, i) => wave(2 * Math.PI * i / n)), t = new Float32Array(961 * 961); for (let j = 0; j < 961; j++) for (let i = 0; i < 961; i++) t[j * 961 + i] = turn[j * i % n]; return this.kernel.keep(961, 961, t, (j) => j * 961, 1); });
+    for (let i = 0; i < C.length; i++) { const j = i % 961, s = size[i] * (j && j < 960 ? 2 : 1) / n; C[i] = s * Math.cos(angle[i]); S[i] = -s * Math.sin(angle[i]); }
+    const a = this.kernel.mul(C, T, this.tones[0]), b = this.kernel.mul(S, T, this.tones[1]);
+    for (let f = 0; f < T; f++) { const o = f * n, q = f * 961; for (let i = 0; i < 961; i++) { x[o + i] = a[q + i] + b[q + i]; if (i && i < 960) x[o + n - i] = a[q + i] - b[q + i]; } }
+    return x;
+  }
+  // Frames overlap by three quarters. Each is faded in and out and added to the others; the sum of the fades is divided out.
   sound(size, angle) {
     const n = 1920, hop = 480, T = size.length / 961, total = n + hop * (T - 1), x = new Float32Array(total), weight = new Float32Array(total);
-    for (let f = 0; f < T; f++) {
-      const frame = this.frame(size.subarray(f * 961, f * 961 + 961), angle.subarray(f * 961, f * 961 + 961));
-      for (let i = 0; i < n; i++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n); x[f * hop + i] += frame[i] * w; weight[f * hop + i] += w * w; }
-    }
+    const frames = this.frames(size, angle), fade = Float32Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n));
+    for (let f = 0; f < T; f++) for (let i = 0; i < n; i++) { x[f * hop + i] += frames[f * n + i] * fade[i]; weight[f * hop + i] += fade[i] * fade[i]; }
     const edge = (n - hop) / 2, out = x.slice(edge, total - edge);
     for (let i = 0; i < out.length; i++) out[i] /= Math.max(weight[i + edge], 1e-3);
     for (let i = 0; i < 240; i++) { out[i] *= i / 239; out[out.length - 1 - i] *= i / 239; }                  // 10 ms fade in and out
     return out;
   }
-  frame(size, angle) {
-    const n = 1920, re = new Float64Array(n), im = new Float64Array(n);
-    for (let j = 0; j <= 960; j++) { re[j] = size[j] * Math.cos(angle[j]); im[j] = size[j] * Math.sin(angle[j]); }
-    im[0] = im[960] = 0; for (let j = 1; j < 960; j++) { re[n - j] = re[j]; im[n - j] = -im[j]; }
-    return fourier(re, im)[0].map((v) => v / n);
-  }
 }
 
 // ---------------------------------------------------------------- helpers
+let turns = { T: 0 };
 function turn(x, T, D) {                                                           // rotary positions: turn pairs of numbers by an angle that grows with the place
-  for (let i = 0; i < D; i += 2) { const f = 1 / 10000 ** (i / D); for (let t = 0; t < T; t++) { const c = Math.cos(t * f), s = Math.sin(t * f), a = x[t * D + i], b = x[t * D + i + 1]; x[t * D + i] = a * c - b * s; x[t * D + i + 1] = a * s + b * c; } }
+  if (turns.T !== T || turns.D !== D) { const c = new Float64Array(T * D / 2), s = new Float64Array(T * D / 2); for (let t = 0, j = 0; t < T; t++) for (let i = 0; i < D; i += 2, j++) { const a = t / 10000 ** (i / D); c[j] = Math.cos(a); s[j] = Math.sin(a); } turns = { T, D, c, s }; }
+  const { c, s } = turns; for (let i = 0, j = 0; i < x.length; i += 2, j++) { const a = x[i], b = x[i + 1]; x[i] = a * c[j] - b * s[j]; x[i + 1] = a * s[j] + b * c[j]; }
   return x;
 }
 export function stretch(x, lengths, d) {                                           // repeat every sign's row for as many frames as it lasts
@@ -249,14 +253,3 @@ export function stretch(x, lengths, d) {                                        
   return y;
 }
 const even = (v) => { const r = Math.round(v); return Math.abs(v % 1) === 0.5 && r % 2 ? r - 1 : r; };      // round as numpy does: halves go to the even number
-
-function fourier(re, im) {                                                         // inverse transform for any length made of 2, 3 and 5
-  const n = re.length; if (n === 1) return [re, im];
-  const p = n % 2 === 0 ? 2 : n % 3 === 0 ? 3 : 5, m = n / p, parts = [], R = new Float64Array(n), I = new Float64Array(n);
-  for (let r = 0; r < p; r++) { const a = new Float64Array(m), b = new Float64Array(m); for (let i = 0; i < m; i++) { a[i] = re[i * p + r]; b[i] = im[i * p + r]; } parts.push(fourier(a, b)); }
-  const [C, S] = circle(n);
-  for (let k = 0; k < n; k++) { let x = 0, y = 0; for (let r = 0; r < p; r++) { const j = (r * k) % n, a = parts[r][0][k % m], b = parts[r][1][k % m]; x += a * C[j] - b * S[j]; y += a * S[j] + b * C[j]; } R[k] = x; I[k] = y; }
-  return [R, I];
-}
-const CIRCLES = new Map();
-function circle(n) { if (!CIRCLES.has(n)) CIRCLES.set(n, [0, 1].map((q) => Float64Array.from({ length: n }, (_, i) => (q ? Math.sin : Math.cos)(2 * Math.PI * i / n)))); return CIRCLES.get(n); }

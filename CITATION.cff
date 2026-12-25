@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this page or its training code, please cite the voice it shows, and cite Rasa, the recordings it learned from (see references)."
 type: software
 title: "Inside Juneli: a small Nepali voice, layer by layer"
-version: 1.1.0
+version: 1.2.0
 date-released: 2026-12-25
 abstract: "A page that runs a small Nepali text-to-speech network in the browser and shows every layer, with the code that taught it."
 authors:

@@ -5,191 +5,173 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Inside Juneli</title>
 <meta name="description" content="Open up a real speech network: type a Nepali sentence, hear it, and watch the signal pass through every layer. Runs in your browser.">
+<meta name="theme-color" content="#041130">
 <link rel="canonical" href="https://eigenorbitllc.github.io/inside-juneli/">
 <link rel="alternate" type="text/markdown" href="README.md">
+<link rel="icon" href="logo.webp">
 <meta property="og:title" content="Inside Juneli">
 <meta property="og:description" content="Open up a real speech network: type a Nepali sentence, hear it, and watch the signal pass through every layer.">
 <meta property="og:url" content="https://eigenorbitllc.github.io/inside-juneli/">
+<!-- early -->
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="data/first.bin" as="fetch" crossorigin>
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/textrules.js">
+<link rel="modulepreload" href="js/signmap.js">
+<link rel="modulepreload" href="js/net.js">
+<link rel="modulepreload" href="js/onnx.js">
+<link rel="modulepreload" href="js/kernel.js">
+<link rel="modulepreload" href="js/stage.js">
+<!-- /early -->
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="band night" id="top">
-  <h1>Inside Juneli, our Nepali voice</h1>
-  <p class="lead" style="margin-top:14px">Type a sentence and the real network speaks it, here in your browser. Every square below is one of its neurons, lit by the number it holds at the moment you hear.</p>
-  <form id="form">
-    <textarea id="text" rows="1" lang="ne" spellcheck="false" aria-label="Nepali sentence">नमस्ते, म जुनेली हुँ।</textarea>
-    <div class="row" style="margin-top:12px">
-      <button class="go" id="speak" disabled>Speak</button>
-      <span class="seg" id="voice" role="group" aria-label="Voice"><button type="button" aria-pressed="true" data-v="0">Woman</button><button type="button" aria-pressed="false" data-v="1">Man</button></span>
-      <span class="note" id="status">Loading the network…</span>
-    </div>
-    <div class="bar" id="loadbar" style="margin-top:12px"><i></i></div>
-    <div class="chips" id="examples" style="margin-top:14px"></div>
-    <details><summary class="note">Type Nepali without a Nepali keyboard</summary><div class="keys" id="keys"></div></details>
-  </form>
-  <div id="error"></div>
-  <div class="deva" id="line" lang="ne"></div>
-  <div class="stagebox"><canvas id="stage" aria-label="All neurons of the three networks. The layers can also be opened from the list in the section Every layer."></canvas></div>
-  <div class="row" style="margin-top:10px">
-    <span class="seg" id="paint" role="group" aria-label="What the colours show"><button aria-pressed="true" data-v="1">Change over the sentence</button><button aria-pressed="false" data-v="0">Raw numbers</button></span>
-    <span class="row" style="gap:6px"><span class="note">Step of the second network</span><span class="seg" id="stagestep" role="group" aria-label="Step"></span></span>
-    <span class="note">Blue is below zero, red above. Lines follow the strongest neurons from layer to layer. Click a block to open it.</span>
+<div class="topbar"><a class="brand" href="#top"><img src="logo.webp" width="34" height="34" alt="EigenOrbit">Inside Juneli</a><nav id="nav" aria-label="Chapters"><a href="#letters">Letters</a><a href="#space">Letter space</a><a href="#encoder">Encoder</a><a href="#time">Lengths</a><a href="#flow">Decoder</a><a href="#sound">Sound</a><a href="#layer">Every layer</a><a href="#lab">Break it</a><a href="#school">How it learned</a><a href="#files">The files</a></nav><a class="out" href="https://github.com/EigenOrbitLLC/inside-juneli">GitHub</a></div>
+
+<header class="band hero" id="top">
+  <div class="intro">
+    <div><h1>Inside Juneli</h1><p class="lead">A real Nepali voice, opened up. Type a sentence, hear it, and watch every neuron that made it.</p></div>
+    <form id="form">
+      <textarea id="text" rows="1" lang="ne" spellcheck="false" aria-label="Nepali sentence">नमस्ते, म जुनेली हुँ।</textarea>
+      <div class="row"><span class="seg" id="voice" role="group" aria-label="Voice"><button type="button" aria-pressed="true" data-v="0">Woman</button><button type="button" aria-pressed="false" data-v="1">Man</button></span><span class="note grow" id="status" aria-live="polite"></span><button class="go" id="speak">Speak</button></div>
+      <div class="bar" id="loadbar"><i></i></div>
+    </form>
   </div>
+  <div class="under-form"><div class="chips" id="examples"></div><details id="typing"><summary>Nepali keyboard</summary><div class="keys" id="keys"></div></details></div>
+  <div id="error"></div>
+  <div class="now"><div class="deva" id="line" lang="ne"></div><div class="row"><span class="note">Step</span><span class="seg" id="stagestep" role="group" aria-label="Step of the second network"></span><span class="seg" id="paint" role="group" aria-label="What the colours show"><button type="button" aria-pressed="true" data-v="1">Change</button><button type="button" aria-pressed="false" data-v="0">Raw</button></span></div></div>
+  <div class="stagebox"><canvas id="stage" role="img" aria-label="All neurons of the three networks. The layers can also be opened from the list in the chapter Every layer."></canvas><div id="names" aria-hidden="true"></div></div>
+  <p class="note under">Every dot is one neuron at the moment you hear: <b class="cold">blue</b> below its average, <b class="warm">red</b> above. The lines are the strongest signals that run straight on to the next layer; the light on them only shows the direction. Click a plate to open that layer.</p>
   <div class="facts"><div><b>28.9 million</b><span>learned numbers, 62 MB on disk</span></div><div><b>3 networks</b><span>letters, picture, sound</span></div><div><b>43.5 hours</b><span>of studio recordings to learn from</span></div><div><b id="speedfact">–</b><span>of speech per second of work, on this device</span></div></div>
 </header>
-<nav aria-label="Chapters"><div><a href="#letters">Letters</a><a href="#space">Letter space</a><a href="#encoder">Encoder</a><a href="#time">Lengths</a><a href="#flow">Decoder</a><a href="#sound">Sound</a><a href="#layer">Every layer</a><a href="#lab">Break it</a><a href="#school">How it learned</a><a href="#files">The files</a></div></nav>
 
 <main>
 <section class="band" id="letters">
-  <div class="head"><span class="n">1</span><h2>Letters become numbers</h2></div>
+  <header class="head"><h2><span class="n">1</span>Letters become numbers</h2><p class="lead">A network can't read. Plain rules and a list of 98 signs turn writing into numbers.</p></header>
   <div class="two">
-    <div><p>A network can't read. First, plain rules turn digits, dates, money and English words into spoken Nepali. No network is involved, so you can check each step.</p><div id="rules" class="scroll"></div></div>
-    <div><p>Then each letter becomes one of 98 signs with a fixed number. A consonant whose vowel is cut off (like <span class="deva">क्</span>) is a sign of its own, because it sounds different.</p><div class="signs" id="signs"></div><p class="note" style="margin-top:10px">Click a sign to hear it alone and to find it on the map below.</p></div>
+    <div><h3>First, plain rules</h3><p>Digits, dates, money and English words become spoken Nepali. No network is involved, so you can check each step.</p><div id="rules" class="scroll"></div></div>
+    <div><h3>Then, 98 signs</h3><p>Each letter becomes a sign with a fixed number. A consonant whose vowel is cut off (like <span class="deva" lang="ne">क्</span>) is a sign of its own, because it sounds different.</p><div class="signs" id="signs"></div><p class="note">Click a sign to hear it alone and to find it on the map below.</p></div>
   </div>
 </section>
-
-<section class="band pale" id="space">
-  <div class="head"><span class="n">2</span><h2>The letter space</h2></div>
-  <p class="lead">Every sign owns a row of 256 numbers, its <b>embedding</b>. Signs with similar rows lie close together here. Move the slider to see the same signs after each layer of the encoder.</p>
-  <div><label class="r" style="max-width:560px">Measured after <b id="maplayer" style="float:none"></b><input type="range" id="maprange" min="0" max="9" value="0" aria-label="Layer"></label></div>
-  <div class="row" style="margin-top:6px"><span class="note">Colour by</span><span class="seg" id="mapcolour" role="group" aria-label="Colour by"><button aria-pressed="true" data-v="place">Place in the mouth</button><button aria-pressed="false" data-v="way">Way of speaking</button><button aria-pressed="false" data-v="kind">Kind of sign</button></span></div>
-  <div class="key" id="mapkey"></div>
+<section class="band" id="space">
+  <header class="head"><h2><span class="n">2</span>The letter space</h2><p class="lead">Every sign owns a row of 256 numbers, its <b>embedding</b>. Signs with similar rows lie close together. Move the slider to see the same signs after each layer.</p></header>
   <div class="two wide-left">
-    <figure><svg id="map" viewBox="0 0 800 560" role="img" aria-label="Map of the 97 signs"></svg><figcaption>A flat map can only keep neighbours close (t-SNE). Far distances mean little. Dots are pushed apart where they would cover each other. <span id="mapwait"></span></figcaption></figure>
-    <div id="card"></div>
+    <figure class="panel"><div class="row tools"><label class="r grow">Measured after <b id="maplayer"></b><input type="range" id="maprange" min="0" max="9" value="0" aria-label="Layer"></label><span class="seg" id="mapcolour" role="group" aria-label="Colour by"><button type="button" aria-pressed="true" data-v="place">Place in the mouth</button><button type="button" aria-pressed="false" data-v="way">Way of speaking</button><button type="button" aria-pressed="false" data-v="kind">Kind</button></span></div>
+      <div id="mapbox"><svg id="map" viewBox="0 0 800 560" role="img" aria-label="Map of the 97 signs"></svg></div><div class="key" id="mapkey"></div><figcaption>A flat map can only keep neighbours close (t-SNE). Far distances mean little. Dots are pushed apart where they would cover each other. <span id="mapwait"></span></figcaption></figure>
+    <div id="card" class="panel"></div>
   </div>
-  <div class="two gap2">
-    <div><h3>The network found the school chart</h3><p>Every Nepali child learns the first 25 letters in a grid: rows by place in the mouth (<span class="deva">क</span> throat, <span class="deva">प</span> lips), columns by the way of speaking (plain, breathy, voiced, nasal). Nobody gave the network that grid.</p><p id="vargatext"></p><svg id="vargaline" style="width:100%" height="230"></svg></div>
-    <figure><div class="matrix" id="varga"></div><figcaption>How alike each pair of the 25 letters is at the chosen layer. Red is alike, blue is opposite. Blocks on the diagonal are rows of the chart, stripes beside it are columns.</figcaption></figure>
+  <div class="two gap2 mid">
+    <div><h3>The network found the school chart</h3><p>Every Nepali child learns the first 25 letters in a grid: rows by place in the mouth (<span class="deva" lang="ne">क</span> throat, <span class="deva" lang="ne">प</span> lips), columns by the way of speaking (plain, breathy, voiced, nasal). Nobody gave the network that grid.</p><p id="vargatext"></p><svg id="vargaline" height="230"></svg><div class="eq" data-eq="h_i = 1.6 \cdot E[s_i] + W c"><p>The first line of the network. E is the letter table, s<sub>i</sub> the sign's number, c the row for the person and the manner of speaking.</p></div></div>
+    <figure class="square"><div class="matrix" id="varga"></div><figcaption>How alike each pair of the 25 letters is at the chosen layer. Red is alike, blue is opposite. Blocks on the diagonal are rows of the chart, stripes beside it are columns.</figcaption></figure>
   </div>
-  <div class="eq w" data-eq="h_i = 1.6 \cdot E[s_i] + W c"><p>The first line of the network. E is the letter table, s<sub>i</sub> the sign's number, c the row for the person and the manner of speaking.</p></div>
 </section>
-
 <section class="band" id="encoder">
-  <div class="head"><span class="n">3</span><h2>The encoder: letters look at each other</h2></div>
-  <div class="two">
-    <div><p>How <span class="deva">न</span> sounds depends on its neighbours. In six layers, every sign asks all others a question (Q), compares it with their labels (K), and takes a mix of what they hold (V).</p>
-      <div data-eq="\op{look}(Q,K,V) = \op{softmax}( \frac{Q K^T}{\sqrt{64}} ) V" class="eq"><p>Softmax turns scores into shares that add up to 1. Those shares are what the picture shows. Each layer has 4 independent heads.</p></div>
-      <div class="row"><span class="note">Layer</span><span class="seg" id="attlayer"></span></div><div class="row" style="margin-top:8px"><span class="note">Head</span><span class="seg" id="atthead"></span></div>
+  <header class="head"><h2><span class="n">3</span>Letters look at each other</h2><p class="lead">How <span class="deva" lang="ne">न</span> sounds depends on its neighbours. In six layers, every sign asks all others a question (Q), compares it with their labels (K), and takes a mix of what they hold (V).</p></header>
+  <div class="two mid">
+    <div><div class="eq" data-eq="\op{look}(Q,K,V) = \op{softmax}( \frac{Q K^T}{\sqrt{64}} ) V"><p>Softmax turns scores into shares that add up to 1. Those shares are what the picture shows. Each layer has 4 independent heads.</p></div>
+      <div class="row gap"><span class="note w">Layer</span><span class="seg" id="attlayer"></span></div><div class="row half"><span class="note w">Head</span><span class="seg" id="atthead"></span></div>
       <p id="atttext" class="gap"></p></div>
-    <figure><div class="matrix" id="att"></div><figcaption>Each row is one sign and shows where it looks. Bright means a large share.</figcaption></figure>
+    <figure class="square"><div class="matrix" id="att"></div><figcaption>Each row is one sign and shows where it looks. Bright means a large share.</figcaption></figure>
   </div>
-  <div class="two gap2">
-    <div><h3>The first guess</h3><p>After the last layer, one table turns the 256 numbers of each sign into 80 loudness values, from low to high pitch. This is μ, the average way this sign sounds here. It is blurred, because an average has no detail.</p><div class="eq" data-eq="\mu_i = W_\mu h_i + b"></div><button class="hear" data-key="mu">Hear the first guess</button></div>
+  <div class="two gap2 mid">
+    <div><h3>The first guess</h3><p>After the last layer, one table turns the 256 numbers of each sign into 80 loudness values, from low to high pitch. This is μ, the average way this sign sounds here. It is blurred, because an average has no detail.</p><div class="eq" data-eq="\mu_i = W_\mu h_i + b"></div><button type="button" class="hear" data-key="mu">Hear the first guess</button></div>
     <figure><div class="time"><canvas id="mupic"></canvas><i></i></div><figcaption>The first guess, each sign held for its length. Low pitch is at the bottom.</figcaption></figure>
   </div>
 </section>
-
-<section class="band pale" id="time">
-  <div class="head"><span class="n">4</span><h2>How long each letter lasts</h2></div>
-  <p>A small side network gives each sign a length in frames. A frame is 20 milliseconds. Drag the bars and the voice will follow you.</p>
-  <figure><svg id="lengths" height="260"></svg></figure>
-  <div class="row"><button class="hear" data-key="lengths">Hear with these lengths</button><button id="lengthreset">Back to the network's lengths</button><span class="note" id="lengthsum"></span></div>
+<section class="band" id="time">
+  <header class="head"><h2><span class="n">4</span>How long each letter lasts</h2><p class="lead">A small side network gives each sign a length in frames of 20 milliseconds. Drag the bars and the voice will follow you.</p></header>
+  <figure class="panel"><svg id="lengths" height="260"></svg><div class="row half"><button type="button" class="hear" data-key="lengths">Hear with these lengths</button><button type="button" id="lengthreset">Back to the network's lengths</button><span class="note" id="lengthsum"></span></div></figure>
   <div class="two gap2">
-    <div><h3>The network keeps its own time</h3><p>Look where the long silence of a comma sits: not on the comma. Over 294 spoken sentences, the hiss of <span class="deva">स</span> came out while the network was already on the next sign in 68 of 100 cases, and the silence of a comma two signs later in 97 of 100. Nobody told it where a letter starts, so it made a habit of its own, and that works.</p></div>
-    <div><p style="margin-top:28px">When you drag a bar, expect the change one sign earlier than you would guess. The sentence at the top of the page is moved back by one sign, so that it matches your ear.</p></div>
+    <div><h3>The network keeps its own time</h3><p>Look where the long silence of a comma sits: not on the comma. Over 294 spoken sentences, the hiss of <span class="deva" lang="ne">स</span> came out while the network was already on the next sign in 68 of 100 cases, and the silence of a comma two signs later in 97 of 100. Nobody told it where a letter starts, so it made a habit of its own, and that works.</p></div>
+    <div><h3>So expect a small shift</h3><p>When you drag a bar, the change comes one sign earlier than you would guess. The sentence at the top of the page is moved back by one sign, so that it matches your ear.</p><div class="eq" data-eq="d_i = \op{round}( e^{\ell_i} - 1 )"><p>The network guesses the logarithm ℓ, so that short and long sounds count alike.</p></div></div>
   </div>
-  <div class="two gap2">
-    <div><div class="eq w" data-eq="d_i = \op{round}( e^{\ell_i} - 1 )"><p>The network guesses the logarithm ℓ, so that short and long sounds count alike.</p></div>
-      <h3>How did it learn lengths without labels?</h3><p>Nobody marked where a letter starts in the recordings. During training, a search tries every way to walk through the sentence from left to right without going back, and takes the path where the first guess fits the sound best.</p>
-      <div class="eq w" data-eq="Q_{i,j} = \op{max}( Q_{i,j-1}, Q_{i-1,j-1} ) + \op{ln} N( y_j ; \mu_i , 1 )"><p>Monotonic alignment search. Best score so far for sign i at frame j: stay on the sign, or step to the next.</p></div></div>
+  <div class="two gap2 mid">
+    <div><h3>How did it learn lengths without labels?</h3><p>Nobody marked where a letter starts in the recordings. During training, a search tries every way to walk through the sentence from left to right without going back, and takes the path where the first guess fits the sound best.</p>
+      <div class="eq" data-eq="Q_{i,j} = \op{max}( Q_{i,j-1}, Q_{i-1,j-1} ) + \op{ln} N( y_j ; \mu_i , 1 )"><p>Monotonic alignment search. Best score so far for sign i at frame j: stay on the sign, or step to the next.</p></div></div>
     <figure><div class="time"><canvas id="maspic"></canvas><i></i></div><figcaption id="mastext"></figcaption></figure>
   </div>
 </section>
-
-<section class="band night" id="flow">
-  <div class="head"><span class="n" style="color:#8fb2ff">5</span><h2>The decoder: from noise to speech</h2></div>
-  <p class="lead">The second network never draws the picture directly. It starts with random noise and answers one question, again and again: which way should every point move right now?</p>
-  <div class="five gap" id="steps"></div>
+<section class="band" id="flow">
+  <header class="head"><h2><span class="n">5</span>From noise to speech</h2><p class="lead">The second network never draws the picture directly. It starts with random noise and answers one question, again and again: which way should every point move right now?</p></header>
+  <div class="five" id="steps"></div>
+  <h3 class="gap2">The rule it learned</h3>
+  <div class="three"><div class="eq" data-eq="x_t = ( 1 - (1-\sigma) t ) x_0 + t x_1"><p>In training, noise x<sub>0</sub> and a real recording x<sub>1</sub> are mixed. The mix at time t lies on a straight line between them. σ is 0.0001.</p></div><div class="eq" data-eq="\| v_\theta ( x_t , t , \mu , h , c ) - ( x_1 - (1-\sigma) x_0 ) \|^2"><p>The network v sees only the mix and must name the direction of the line. This is its error, and that's all of flow matching.</p></div><div class="eq" data-eq="y_{k+1} = y_k + \frac{1}{4} v_\theta ( y_k , \frac{k}{4} , \mu , h , c )"><p>To speak, follow the direction in four equal steps.</p></div></div>
   <div class="two gap2">
-    <div><h3>The rule it learned</h3><div class="eq" data-eq="x_t = ( 1 - (1-\sigma) t ) x_0 + t x_1 , \quad \sigma = 10^{-4}"><p>In training, noise x<sub>0</sub> and a real recording x<sub>1</sub> are mixed. The mix at time t lies on a straight line between them.</p></div>
-      <div class="eq" data-eq="\op{loss} = \| v_\theta ( x_t , t , \mu , h , c ) - ( x_1 - (1-\sigma) x_0 ) \|^2"><p>The network v sees only the mix and must name the direction of the line. That's all of flow matching.</p></div>
-      <div class="eq" data-eq="y_{k+1} = y_k + \frac{1}{4} v_\theta ( y_k , \frac{k}{4} , \mu , h , c )"><p>To speak, follow the direction in four equal steps.</p></div></div>
-    <div><h3>What the network sees in training</h3><label class="r">Time t <b id="tval">0.50</b><input type="range" id="tmix" min="0" max="100" value="50" aria-label="Time t"></label><div class="time"><canvas id="tpic"></canvas><i></i></div><div class="row" style="margin-top:10px"><button class="hear" data-key="tmix">Hear this mix</button><span class="note">Mixed here from this sentence and fresh noise.</span></div>
-      <h3 class="gap">Every frame's journey</h3><canvas id="paths" style="width:100%;height:300px;display:block"></canvas><p class="note">Each line is one 20 ms frame walking from noise (blue) to its place in the finished picture (white). The red one is the frame you hear. 80 numbers per frame, drawn on the two directions that vary most.</p></div>
+    <div><h3>What the network sees in training</h3><label class="r">Time t <b id="tval">0.50</b><input type="range" id="tmix" min="0" max="100" value="50" aria-label="Time t"></label><div class="time"><canvas id="tpic"></canvas><i></i></div><div class="row half"><button type="button" class="hear" data-key="tmix">Hear this mix</button><span class="note">Mixed here from this sentence and fresh noise.</span></div></div>
+    <div><h3>Every frame's journey</h3><canvas id="paths"></canvas><p class="note">Each line is one 20 ms frame walking from noise (blue) to its place in the finished picture (white). The red one is the frame you hear. 80 numbers per frame, drawn on the two directions that vary most.</p></div>
   </div>
-  <div class="gap2"><h3>What if it stopped thinking early?</h3><p class="lead" style="font-size:16px">The decoder has 12 blocks. Here the answer is read out after fewer of them. You can hear at which depth words appear.</p><div class="thumbs" id="depth"></div></div>
-  <div class="two gap2">
+  <h3 class="gap2">What if it stopped thinking early?</h3><p>The decoder has 12 blocks. Here the answer is read out after fewer of them. You can hear at which depth words appear.</p><div class="thumbs" id="depth"></div>
+  <div class="two gap2 mid">
     <div><h3>Turn the knobs</h3>
       <label class="r">Steps <b id="kstepsv">4</b><input type="range" id="ksteps" min="0" max="5" value="2" aria-label="Steps"></label>
       <label class="r">Strength of the noise <b id="ktempv">0.60</b><input type="range" id="ktemp" min="0" max="150" value="60" aria-label="Strength of the noise"></label>
       <label class="r">Which noise (seed) <b id="kseedv">0</b><input type="range" id="kseed" min="0" max="50" value="0" aria-label="Seed"></label>
-      <div class="row" style="margin-top:10px"><button class="hear" data-key="knobs">Hear it</button><span class="note" id="knobtext"></span></div></div>
+      <div class="row half"><button type="button" class="hear" data-key="knobs">Hear it</button><span class="note" id="knobtext"></span></div></div>
     <figure><div class="time"><canvas id="knobpic"></canvas><i></i></div><figcaption>One step is a leap in the average direction and sounds dull. More steps cost more time.</figcaption></figure>
   </div>
-  <div class="two gap2">
-    <div><h3>Frames look at frames</h3><p>After every third block, each frame looks at all other frames (5 heads). This is how the melody of the whole sentence stays together.</p><div class="row"><span class="note">Look</span><span class="seg" id="dalayer"></span></div><div class="row" style="margin-top:8px"><span class="note">Head</span><span class="seg" id="dahead"></span></div></div>
-    <figure><canvas id="dapic" class="pix" style="aspect-ratio:1;max-width:420px"></canvas><figcaption>Last step. Row: the frame that looks. Column: where it looks.</figcaption></figure>
+  <div class="two gap2 mid">
+    <div><h3>Frames look at frames</h3><p>After every third block, each frame looks at all other frames (5 heads). This is how the melody of the whole sentence stays together.</p><div class="row"><span class="note w">Look</span><span class="seg" id="dalayer"></span></div><div class="row half"><span class="note w">Head</span><span class="seg" id="dahead"></span></div></div>
+    <figure class="square small"><canvas id="dapic" class="pix"></canvas><figcaption>Last step. Row: the frame that looks. Column: where it looks.</figcaption></figure>
   </div>
 </section>
-
 <section class="band" id="sound">
-  <div class="head"><span class="n">6</span><h2>From picture to sound</h2></div>
-  <p class="lead">The third network, the vocoder, reads the finished picture. For every frame it says how strong each of 961 pure tones is, and at which angle each one starts. Adding the tones gives 80 ms of sound.</p>
-  <figure class="gap"><div class="time"><canvas id="melpic"></canvas><i></i></div><figcaption>The finished picture: 80 pitch bands from 0 to 8,000 Hz, 50 columns a second. Click to jump.</figcaption></figure>
+  <header class="head"><h2><span class="n">6</span>From picture to sound</h2><p class="lead">The third network, the vocoder, reads the finished picture. For every frame it says how strong each of 961 pure tones is, and at which angle each one starts. Adding the tones gives 80 ms of sound.</p></header>
+  <figure><div class="time"><canvas id="melpic"></canvas><i></i></div><figcaption>The finished picture: 80 pitch bands from 0 to 8,000 Hz, 50 columns a second. Click to jump.</figcaption></figure>
   <div class="two gap2">
-    <div><h3>The frame you hear now</h3><svg id="spec" style="width:100%" height="230"></svg><svg id="frame" style="width:100%" height="190"></svg></div>
+    <div><h3>The frame you hear now</h3><canvas id="spec"></canvas><canvas id="frame"></canvas>
+      <label class="r half">Keep only the strongest tones <b id="topv">961</b><input type="range" id="topk" min="0" max="8" value="8" aria-label="Number of tones"></label><button type="button" class="hear" data-key="top">Hear it with these tones</button></div>
     <div><div class="eq" data-eq="x[n] = \frac{w[n]}{1920} \sum_{k} c_k s_k \op{cos}( \frac{2 \pi k n}{1920} + p_k )"><p>s is the strength and p the angle of tone k. c is 2, only the first and last tone count once. w fades each frame in and out. This sum is the inverse Fourier transform.</p></div>
       <div class="eq" data-eq="y[n] = \frac{ \sum_{f} x_f [n - 480 f] }{ \sum_{f} w[n - 480 f]^2 }"><p>Frames overlap by three quarters and are added up. That hides the seams.</p></div>
-      <label class="r">Keep only the strongest tones <b id="topv">961</b><input type="range" id="topk" min="0" max="8" value="8" aria-label="Number of tones"></label><div class="row"><button class="hear" data-key="top">Hear it with these tones</button></div>
-      <h3 class="gap">Why the angles matter</h3><p>The ear hears strength, but the angles hold the tones together. Same strengths, other angles:</p><div class="row"><button class="hear" data-key="main">Network's angles</button><button class="hear" data-key="zero">All angles zero</button><button class="hear" data-key="random">Random angles</button></div></div>
+      <h3 class="gap">Why the angles matter</h3><p>The ear hears strength, but the angles hold the tones together. Same strengths, other angles:</p><div class="row"><button type="button" class="hear" data-key="main">Network's angles</button><button type="button" class="hear" data-key="zero">All angles zero</button><button type="button" class="hear" data-key="random">Random angles</button></div></div>
   </div>
   <figure class="gap2"><div class="time"><canvas id="sizepic"></canvas><i></i></div><figcaption>All 961 strengths over time, 0 to 12,000 Hz. The stacked lines are the harmonics of the voice.</figcaption></figure>
 </section>
-
-<section class="band pale" id="layer">
-  <div class="head"><span class="n">7</span><h2>Take any layer apart</h2></div>
-  <div class="two" style="grid-template-columns:minmax(0,320px) minmax(0,1fr)" id="inspect"><div class="layers" id="layers"></div><div id="detail"></div></div>
+<section class="band" id="layer">
+  <header class="head"><h2><span class="n">7</span>Take any layer apart</h2><p class="lead">What each layer did in your sentence, its strongest wires, its weights, its equation and the code that ran.</p></header>
+  <div id="inspect"><div class="layers" id="layers"></div><div id="detail"></div></div>
 </section>
-
 <section class="band" id="lab">
-  <div class="head"><span class="n">8</span><h2>Break it and listen</h2></div>
-  <p class="lead">The quickest way to learn what a part does is to change it. Everything here runs the full network again.</p>
-  <div class="two gap" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-    <div><h3>Between two people</h3><p>Each voice is only a row of 128 numbers. The network never met a person halfway, but it can be asked for one.</p><label class="r">Woman to man <b id="mixv">0.50</b><input type="range" id="mix" min="-50" max="150" value="50" aria-label="Woman to man"></label><button class="hear" data-key="mix">Hear this person</button></div>
-    <div><h3>Fifteen manners</h3><p>Every recording carried a label for its style. Only CONV (conversation) has been tested, the others are for you to explore.</p><div class="row"><select id="style" aria-label="Manner"></select><button class="hear" data-key="style">Hear this manner</button></div></div>
-    <div><h3>Swap a letter</h3><p>Give one sign the row of another and the network says something else.</p><div class="row"><select id="swapa" class="deva" aria-label="Sign to replace"></select><span>becomes</span><select id="swapb" class="deva" aria-label="New sign"></select><button class="hear" data-key="swap">Hear it</button></div></div>
+  <header class="head"><h2><span class="n">8</span>Break it and listen</h2><p class="lead">The quickest way to learn what a part does is to change it. Everything here runs the full network again.</p></header>
+  <div class="three">
+    <div class="panel"><h3>Between two people</h3><p>Each voice is only a row of 128 numbers. The network never met a person halfway, but it can be asked for one.</p><label class="r">Woman to man <b id="mixv">0.50</b><input type="range" id="mix" min="-50" max="150" value="50" aria-label="Woman to man"></label><button type="button" class="hear" data-key="mix">Hear this person</button></div>
+    <div class="panel"><h3>Fifteen manners</h3><p>Every recording carried a label for its style. Only CONV (conversation) has been tested, the others are for you to explore.</p><select id="style" aria-label="Manner"></select><button type="button" class="hear" data-key="style">Hear this manner</button></div>
+    <div class="panel"><h3>Swap a letter</h3><p>Give one sign the row of another and the network says something else.</p><div class="row"><select id="swapa" class="deva" aria-label="Sign to replace"></select><span>becomes</span><select id="swapb" class="deva" aria-label="New sign"></select></div><button type="button" class="hear" data-key="swap">Hear it</button></div>
   </div>
   <div class="two gap2">
     <div><h3>Switch blocks off</h3><p>Click blocks to cut them out. The signal then runs past them on the direct line.</p><div id="off"></div>
-      <div class="row" style="margin:14px 0"><button class="hear" data-key="off">Hear without them</button><button class="hear" data-key="main">Hear the whole network</button><button id="offclear">Switch all on</button></div>
-      <figure><div class="time"><canvas id="offpic"></canvas><i></i></div><figcaption id="offtext"></figcaption></figure><figure style="margin-top:12px"><div class="time"><canvas id="offpic0"></canvas><i></i></div><figcaption>Whole network</figcaption></figure></div>
-    <div><h3>Which block matters most?</h3><p>Switch each block off in turn and measure how far the picture moves.</p><button id="measure">Measure all 22 blocks</button><div class="bars" id="blocks" style="margin-top:12px"></div></div>
+      <div class="row gap"><button type="button" class="hear" data-key="off">Hear without them</button><button type="button" class="hear" data-key="main">Hear the whole network</button><button type="button" id="offclear">Switch all on</button></div>
+      <figure class="gap"><div class="time"><canvas id="offpic"></canvas><i></i></div><figcaption id="offtext"></figcaption></figure><figure class="half"><div class="time"><canvas id="offpic0"></canvas><i></i></div><figcaption>Whole network</figcaption></figure></div>
+    <div><h3>Which block matters most?</h3><p>Switch each block off in turn and measure how far the picture moves, in decibels.</p><div class="row"><button type="button" id="measure">Measure this sentence</button><span class="note" id="measured"></span></div><div class="bars" id="blocks"></div></div>
   </div>
 </section>
-
-<section class="band pale" id="school">
-  <div class="head"><span class="n">9</span><h2>How it learned</h2></div>
-  <div class="two">
-    <div><p>The network started as random numbers. It learned only from the Nepali part of <b>Rasa</b>, studio recordings of one woman and one man, published by AI4Bharat, IIT Madras (CC BY 4.0): 22,980 clips in 15 styles.</p>
-      <div class="scroll"><table><tbody><tr><td>Speech network</td><td>20.8 million weights, 110,000 rounds, five to six hours on one consumer graphics card</td></tr><tr><td>Each round</td><td>up to 64 clips or 10,000 frames; guess, measure the error, nudge every weight</td></tr><tr><td>Vocoder</td><td>8.1 million weights, 50,000 rounds, taught by a larger vocoder (HiFT from Chatterbox, MIT licence)</td></tr><tr><td>Released weights</td><td>a running average over the last few thousand rounds, stored with 16 bits each</td></tr></tbody></table></div></div>
-    <div><div class="eq w" data-eq="L = L_{\op{guess}} + L_{\op{length}} + L_{\op{flow}}"><p>Three errors, simply added.</p></div>
-      <div class="eq w" data-eq="L_{\op{guess}} = \frac{1}{2} ( ( y - \mu )^2 + \op{ln} 2 \pi )"><p>Is the first guess near the recording?</p></div>
-      <div class="eq w" data-eq="L_{\op{length}} = ( \ell_i - \op{ln}( d_i + 1 ) )^2"><p>Is the length near what the search found?</p></div>
-      <div class="eq w" data-eq="L_{\op{sound}} = 45 L_{\op{mel}} + L_{\op{judges}} + 2 L_{\op{match}}"><p>The vocoder: match the teacher's sound at three resolutions, and from round 3,000 also fool eight judge networks that tell teacher from pupil.</p></div></div>
+<section class="band" id="school">
+  <header class="head"><h2><span class="n">9</span>How it learned</h2><p class="lead">The network started as random numbers. It learned only from the Nepali part of <b>Rasa</b>, studio recordings of one woman and one man, published by AI4Bharat, IIT Madras (CC BY 4.0): 22,980 clips in 15 styles.</p></header>
+  <div id="learn"></div>
+  <div class="two gap2">
+    <figure><h3>Errors of the speech network</h3><svg id="curve1" height="280"></svg><figcaption>From the training log. The scale of rounds is stretched at the start, where most happens. The first guess can never go below 0.92, the constant ½ ln 2π in its equation.</figcaption></figure>
+    <figure><h3>Letters a speech recogniser got wrong</h3><svg id="curve2" height="280"></svg><figcaption>OmniASR on our own 60 sentences, written during training. At 4,700 rounds one letter in six was wrong, at the end one in twenty-two.</figcaption></figure>
   </div>
   <div class="two gap2">
-    <figure><h3>Errors of the speech network</h3><svg id="curve1" style="width:100%" height="280"></svg><figcaption>From the training log. The scale of rounds is stretched at the start, where most happens. The first guess can never go below 0.92, the constant ½ ln 2π in its equation.</figcaption></figure>
-    <figure><h3>Letters a speech recogniser got wrong</h3><svg id="curve2" style="width:100%" height="280"></svg><figcaption>OmniASR on our own 60 sentences, written during training. At 4,700 rounds one letter in six was wrong, at the end one in twenty-two.</figcaption></figure>
+    <div><h3>In numbers</h3><div class="scroll"><table><tbody><tr><td>Speech network</td><td>20.8 million weights, 110,000 rounds, five to six hours on one consumer graphics card</td></tr><tr><td>Each round</td><td>up to 64 clips or 10,000 frames; guess, measure the error, nudge every weight</td></tr><tr><td>Vocoder</td><td>8.1 million weights, 50,000 rounds, taught by a larger vocoder (HiFT from Chatterbox, MIT licence)</td></tr><tr><td>Released weights</td><td>a running average over the last few thousand rounds, stored with 16 bits each</td></tr></tbody></table></div>
+      <h3 class="gap2">What it can't do well</h3><p>Long numbers, dates, very short questions and rare English words are its weak points, more so for the man's voice. In our test against ten other open Nepali voices it was not the most accurate: one voice, forty times larger, did better with both recognisers. All results are public.</p></div>
+    <div><div class="eq" data-eq="L = L_{\op{guess}} + L_{\op{length}} + L_{\op{flow}}"><p>Three errors, simply added.</p></div><div class="eq" data-eq="L_{\op{guess}} = \frac{1}{2} ( ( y - \mu )^2 + \op{ln} 2 \pi )"><p>Is the first guess near the recording?</p></div><div class="eq" data-eq="L_{\op{length}} = ( \ell_i - \op{ln}( d_i + 1 ) )^2"><p>Is the length near what the search found?</p></div><div class="eq" data-eq="L_{\op{sound}} = 45 L_{\op{mel}} + L_{\op{judges}} + 2 L_{\op{match}}"><p>The vocoder: match the teacher's sound at three resolutions, and from round 3,000 also fool eight judge networks that tell teacher from pupil.</p></div></div>
   </div>
-  <div id="learn" class="gap2"></div>
   <div class="gap2"><h3>The code that taught it</h3><p>Everything you need to teach a voice of your own, in PyTorch. Filled with the published weights, it gives the same numbers as the published files.</p>
-    <div class="row"><span class="seg" id="codepick"></span><button id="codesave">Save this file</button></div><pre id="code" tabindex="0" aria-label="Training code">Pick a file.</pre></div>
-  <div class="gap2"><h3>What it can't do well</h3><p>Long numbers, dates, very short questions and rare English words are its weak points, more so for the man's voice. In our test against ten other open Nepali voices it was not the most accurate: one voice, forty times larger, did better with both recognisers. All results are public.</p></div>
+    <div class="row"><span class="seg" id="codepick"></span><button type="button" id="codesave">Save this file</button></div><pre id="code" tabindex="0" aria-label="Training code">Pick a file.</pre></div>
 </section>
-
 <section class="band" id="files">
-  <div class="head"><span class="n">10</span><h2>The files, number by number</h2></div>
-  <div class="two">
-    <div><p>This page opens the same three files that we publish. The code that runs them is about 250 lines of plain JavaScript, with no library. A test compares it with the usual engine (onnxruntime) at nine points inside the network: they agree to 0.005 % or better.</p><div class="row"><button id="print">Print the whole network</button><button id="savetext">Save it as text</button><button id="saverun">Save every number of this run</button><button id="savewav">Save the sound</button></div></div>
-    <div><p><a href="https://github.com/EigenOrbitLLC/inside-juneli">This page on GitHub</a> · <a href="https://github.com/EigenOrbitLLC/nepali-voice">The voice on GitHub</a> · <a href="https://eigenorbit.ai/software/nepali-voice/">About the voice</a> · <a href="https://doi.org/10.5281/zenodo.25623350">The paper</a></p><p class="note">By EigenOrbit LLC, Texas. Code Apache-2.0, model CC BY 4.0. Voices learned from Rasa by AI4Bharat (CC BY 4.0). Juneli is a computer voice; please don't use it to pretend to be a real person.</p></div>
-  </div>
+  <header class="head"><h2><span class="n">10</span>The files, number by number</h2><p class="lead">This page opens the same three files that we publish. The code that runs them is about 250 lines of plain JavaScript, with no library.</p></header>
+  <p>A test compares it with the usual engine (onnxruntime) at nine points inside the network: they agree to 0.005 % or better.</p>
+  <div class="row"><button type="button" id="print">Print the whole network</button><button type="button" id="savetext">Save it as text</button><button type="button" id="saverun">Save every number of this run</button><button type="button" id="savewav">Save the sound</button></div>
   <div id="printout"></div>
-  <div class="gap"><h3>The computation graph</h3><p>What the files really hold: 3,085 small operations, in order.</p><div class="row"><span class="seg" id="graphpick"></span><input id="graphfind" placeholder="Filter, for example MatMul" aria-label="Filter operations" style="min-height:40px;border:1px solid #c5cde0;border-radius:8px;padding:4px 12px"></div><div class="scroll" style="max-height:420px;overflow:auto;margin-top:12px"><table id="graph"></table></div></div>
+  <h3 class="gap2">The computation graph</h3><p>What the files really hold: 3,085 small operations, in order.</p><div class="row"><span class="seg" id="graphpick"></span><input id="graphfind" placeholder="Filter, for example MatMul" aria-label="Filter operations"></div><div class="scroll tall"><table id="graph"></table></div>
 </section>
 </main>
 
-<div id="player" role="region" aria-label="Player"><div><button id="play" aria-label="Play or pause">Play</button><div id="wavebox"><canvas></canvas><i></i></div><select id="rate" aria-label="Speed of playback"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25">¼×</option></select><span id="what" aria-live="polite"></span></div></div>
+<footer class="band"><div class="foot"><img src="logo.webp" width="56" height="56" alt=""><div><p><a href="https://github.com/EigenOrbitLLC/inside-juneli">This page on GitHub</a><a href="https://github.com/EigenOrbitLLC/nepali-voice">The voice on GitHub</a><a href="https://eigenorbit.ai/software/nepali-voice/">About the voice</a><a href="https://doi.org/10.5281/zenodo.25623350">The paper</a></p>
+<p class="note">By EigenOrbit LLC, Texas. Code Apache-2.0, model CC BY 4.0. Voices learned from Rasa by AI4Bharat (CC BY 4.0). Juneli is a computer voice; please don't use it to pretend to be a real person.</p></div></div></footer>
+
+<div id="player" role="region" aria-label="Player"><button type="button" id="play" aria-label="Play or pause"></button><div id="wavebox"><canvas></canvas><i></i></div><span id="what" aria-live="polite"></span><select id="rate" aria-label="Speed of playback"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25">¼×</option></select></div>
 <div class="tip" id="tip" hidden></div>
 <script type="module" src="js/app.js"></script>
 </body>

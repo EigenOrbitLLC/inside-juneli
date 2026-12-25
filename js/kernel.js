@@ -22,8 +22,7 @@ function program() {
     ...get(w), ...load(0), ...set(w0), ...get(w), ...load(16), ...set(w1),
     ...[0, 1, 2, 3].flatMap((r) => [
       ...(r === 0 ? get(a) : get(25 + r)), ...splat(0), ...set(x),
-      ...get(acc + 2 * r), ...get(x), ...get(w0), ...fmul, ...fadd, ...set(acc + 2 * r),
-      ...get(acc + 2 * r + 1), ...get(x), ...get(w1), ...fmul, ...fadd, ...set(acc + 2 * r + 1)]),
+      ...[w0, w1].flatMap((q, i) => { const sum = acc + 2 * r + i; return [...get(sum), ...get(x), ...get(q), ...fmul, ...fadd, ...set(sum)]; })]),
     ...get(w), ...num(32), ...add, ...set(w), ...get(a), ...num(4), ...add, ...set(a),
     ...[1, 2, 3].flatMap((r) => [...get(25 + r), ...num(4), ...add, ...set(25 + r)]),
     ...get(k), ...num(1), 0x6b, 0x22, ...u(k), 0x0d, 0];                                                    // k -= 1; again if k is not 0
@@ -57,13 +56,17 @@ export class Kernel {
   }
   view() { this.f = new Float32Array(this.memory.buffer); }
   room(end) { const have = this.memory.buffer.byteLength; if (end > have) { this.memory.grow(Math.ceil((end - have) / 65536) + 64); this.view(); } }
-  // Lay a K x N table out in strips of 8 columns at an address. get(k, n) reads one number.
-  strips(at, K, N, get) {
-    const P = Math.ceil(N / 8); this.room(at + P * K * 32); const f = this.f; let i = at >> 2;
-    for (let p = 0; p < P; p++) for (let k = 0; k < K; k++) for (let j = 0; j < 8; j++) { const n = p * 8 + j; f[i++] = n < N ? get(k, n) : 0; }
+  // Lay a K x N table out in strips of 8 columns at an address. Number (k, n) is found at data[start(k) + n * step].
+  strips(at, K, N, data, start, step) {
+    const P = Math.ceil(N / 8), from = Int32Array.from({ length: K }, (_, k) => start(k)), s2 = step * 2, s3 = step * 3, s4 = step * 4; this.room(at + P * K * 32); const f = this.f; let i = at >> 2;
+    for (let p = 0; p < P; p++) {
+      const o = p * 8 * step, whole = p * 8 + 8 <= N;
+      if (whole) for (let k = 0; k < K; k++, i += 8) { const a = from[k] + o, b = a + s4; f[i] = data[a]; f[i + 1] = data[a + step]; f[i + 2] = data[a + s2]; f[i + 3] = data[a + s3]; f[i + 4] = data[b]; f[i + 5] = data[b + step]; f[i + 6] = data[b + s2]; f[i + 7] = data[b + s3]; }
+      else for (let k = 0; k < K; k++) for (let j = 0; j < 8; j++) f[i++] = p * 8 + j < N ? data[from[k] + o + j * step] : 0;
+    }
     return { at, K, N, P };
   }
-  keep(K, N, get) { const m = this.strips(this.used, K, N, get); this.used += m.P * K * 32; return m; }       // weights stay
+  keep(...table) { const m = this.strips(this.used, ...table); this.used += m.P * m.K * 32; return m; }       // weights stay
   // A (rows x K) times a kept table -> a new rows x N array
   mul(A, rows, m) {
     const R = Math.ceil(rows / 4) * 4, a = Math.max(this.used, m.at + m.P * m.K * 32), c = a + R * m.K * 4; this.room(c + R * m.P * 32);
@@ -73,5 +76,5 @@ export class Kernel {
     if (S === m.N) out.set(this.f.subarray(from, from + rows * m.N)); else for (let t = 0; t < rows; t++) out.set(this.f.subarray(from + t * S, from + t * S + m.N), t * m.N);
     return out;
   }
-  once(K, N, get) { return this.strips(this.used, K, N, get); }                                              // a table for one product
+  once(...table) { return this.strips(this.used, ...table); }                                                // a table for one product
 }

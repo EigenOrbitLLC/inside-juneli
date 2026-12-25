@@ -31,7 +31,7 @@ python train_sound.py --data data --out out_sound      picture to sound, 50,000 
 python export.py out_voice/voice.pt out_sound/sound.pt ../model --half
 ```
 
-Every script can be stopped and started again; it goes on where it was. Keep some sentences back with `--never test.txt` and test only with those. The last command overwrites `../model`; the page then shows and speaks with your network.
+Every script can be stopped and started again; it goes on where it was. Keep some sentences back with `--never test.txt` and test only with those. The last command overwrites `../model`; the page then shows and speaks with your network. Run `node data/make_first.mjs` once after that: the page opens with a stored first sentence, and it should be yours.
 
 The sound network works for other voices too, so to add a voice you can keep ours and only teach the first part.
 

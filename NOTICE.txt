@@ -16,4 +16,10 @@ Vocoder: our own network. It learned by copying the HiFT vocoder of Chatterbox, 
   https://github.com/resemble-ai/chatterbox
   None of Resemble AI's weights or code are included here. Resemble AI does not endorse this work.
 
+Font: Inter, Copyright 2016 The Inter Project Authors, SIL Open Font License 1.1 (licenses/OFL-1.1-Inter.txt).
+  https://github.com/rsms/inter
+  Changes: fonts/inter.woff2 holds only the characters this page needs.
+
+Logo: logo.webp is the mark of EigenOrbit LLC. It is not covered by the licences above; please use your own in your version.
+
 The speech is made by a computer.

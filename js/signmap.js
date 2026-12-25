@@ -1,5 +1,5 @@
 // Where does meaning form? We put every sign into the same short sentences, read its 256 numbers after every layer, and
-// draw signs with similar numbers close together. Nothing here is stored: it is measured in your browser.
+// draw signs with similar numbers close together. data/make_first.mjs stores the result; without it the page measures here.
 
 const all = 'कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ';
 export const VARGA = ['कखगघङ', 'चछजझञ', 'टठडढण', 'तथदधन', 'पफबभम'];               // the first 25 letters, as every school chart has them
