@@ -19,6 +19,8 @@ worker.onerror = (e) => oops(e.message || 'The worker did not start.');
 function oops(text) { console.error(text); $('error').replaceChildren(el('div', { className: 'err' }, 'Something went wrong. ' + String(text).split('\n')[0])); $('status').textContent = ''; }
 
 // ---------------------------------------------------------------- the player
+let moved = false; for (const e of ['wheel', 'pointerdown', 'touchstart', 'keydown']) addEventListener(e, () => { moved = true; }, { once: true, passive: true });
+const land = () => { if (location.hash && !moved) $(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' }); };   // a link to a chapter: the page has grown since the browser jumped there
 const audio = new Audio(); audio.preservesPitch = true; let playing = { key: '', frames: 1 }, url = '';
 const sounds = { main: async () => ({ sound: R.sound, name: 'The whole network' }) };
 async function hear(key, button) {
@@ -74,7 +76,7 @@ pressed($('voice'), (v) => { person = +v; speak(); });
     ({ info } = await ask('load', BASE.files ? await BASE.files((p) => worker.onmessage({ data: { progress: p } })) : { base: '../model/' })); table = await ask('list');
     $('loadbar').remove(); $('speak').disabled = false; $('status').textContent = '';
     $('keys').append(...info.symbols.slice(1).filter((s) => s.length === 1).map((s) => el('button', { type: 'button', onclick: () => { const t = $('text'), a = t.selectionStart, c = s; t.setRangeText(c, a, t.selectionEnd, 'end'); t.focus(); } }, s === ' ' ? 'space' : 'ािीुूृेैोौँंः'.includes(s) ? '◌' + s : s)), el('button', { type: 'button', title: 'Cuts off the vowel', onclick: () => { const t = $('text'); t.setRangeText('\u094d', t.selectionStart, t.selectionEnd, 'end'); t.focus(); } }, '◌\u094d'));
-    prepareLab(); prepareLayers(); $('layers').scrollTop = 560; await speak(false); setTimeout(measureMap, 600); globalThis.READY = true;
+    prepareLab(); prepareLayers(); $('layers').scrollTop = 560; await speak(false); setTimeout(measureMap, 600); globalThis.READY = true; land(); const grows = new ResizeObserver(land); grows.observe(document.body); setTimeout(() => grows.disconnect(), 5000);
   } catch (e) { oops(e.message); }
 })();
 
