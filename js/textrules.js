@@ -6,7 +6,7 @@
 //   -> "भेट बेलुकी साढे सात बजे छ, एक हजार दुई सय पचास रुपैयाँ लिएर आउनुहोस्।"
 //
 // This is a port of textnorm.py, english.py and lexicon/english_ne.py from the Python package
-// eigenorbit_nepali_voice (rules of 1.0.1, unchanged in 1.0.2). test/textrules.test.mjs compares it with the answers of the Python package.
+// eigenorbit_nepali_voice (rules of 1.0.3). test/textrules.test.mjs compares it with the answers of the Python package.
 // No libraries. Our own code (EigenOrbit LLC), Apache-2.0.
 //
 // How a sentence travels:   clean -> web addresses -> abbreviations -> numbers -> Latin words -> endings -> punctuation
@@ -348,7 +348,9 @@ const VISARGA = re("(पुन|अत|क्रमश|स्वत|प्रा�
 function clean(t) {
   t = t.normalize("NFC").replace(NATIVE_DIGIT, (c) => String(c.charCodeAt(0) - 0x966));
   t = t.replace(ODD_SPACE, " ").replace(INVISIBLE, "").replace(HYPHENS, "-").replaceAll("\u2044", "/").replaceAll("\u0965", "।");
+  t = t.replaceAll("\u0130", "I").replaceAll("\u0131", "i").replaceAll("\u017F", "s");
   t = t.replace(NOT_TEXT, "");
+  t = sub(/[0-9][0-9,]{599,}/gu, (m) => digits(m[0]), t);                                                   // longer than Python turns into a number
   t = t.replace(/```[^]*?```/gu, " ").replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/gu, "$1");                    // code blocks, links
   t = t.replace(HEADING, "").replace(/\*\*|__|~~|`/gu, "").replace(STAR, "$1");
   t = t.replace(BULLET, "");
@@ -1378,7 +1380,7 @@ const isVowel = (piece) => "aeiou".includes(piece[0]);
 function looksNepali(word) {
   const s = `^${word}$`;
   const sum = (n) => { let x = 0; for (let i = 0; i + n <= s.length; i++) x += LID.get(s.slice(i, i + n)) ?? 0; return x; };
-  return LID.get("*") + sum(3) + sum(2);
+  return Math.round((LID.get("*") + sum(3) + sum(2)) * 1e9) / 1e9;        // a tie stays a tie: "toasbir" is 0, not 0.0000000000000004
 }
 
 /** What the choice of one spelling may look at: the piece, up to three neighbours each side, the letter just written. */
@@ -1598,7 +1600,7 @@ function lookup(t, caps) {
 
 /** One run of Latin letters (an apostrophe may be inside). */
 function plain(t, shout = false) {
-  if (!t) return "";                                                     // rock''n: the Python package (1.0.2 too) stops with an error here
+  if (!t) return "";                                                     // rock''n: the Python package stopped with an error here until 1.0.3
   const low = t.toLowerCase();
   if (t.length === 1) return LETTER.get(t.toUpperCase()) ?? t;
   if (isUpper(t) && low.replaceAll("'", "").length > 1) {                // ATM, STOP

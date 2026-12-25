@@ -4,7 +4,7 @@ See how a voice made of numbers works. Type a Nepali sentence, hear it, and watc
 
 [Juneli](https://github.com/EigenOrbitLLC/nepali-voice) (जुनेली, "moonlit") is our small Nepali text-to-speech model. This page runs the same three files that we publish, inside your browser. Nothing is sent anywhere: no server, no account, no library.
 
-**Open it: https://eigenorbitllc.github.io/inside-juneli/** The network is a 60 MB download. A stored first sentence is there at once, so you can look around while it loads.
+**Open it: https://eigenorbit.ai/software/inside-juneli/** ([the same page on GitHub](https://eigenorbitllc.github.io/inside-juneli/)). The network is a 60 MB download. A stored first sentence is there at once, so you can look around while it loads.
 
 ## Run your own copy
 
@@ -17,6 +17,8 @@ python -m http.server 8000
 ```
 
 Then open http://localhost:8000. If you prefer one file that opens with a double-click and works offline, run `python build.py`. It writes `inside-juneli.html` (85 MB).
+
+Some web hosts take no file over 25 MB. Cut `model/step.onnx` in two (`step.onnx.1` and `step.onnx.2`) and write `const PIECES = { step: 2 };` at the top of `js/worker.js`.
 
 ## What you can do there
 

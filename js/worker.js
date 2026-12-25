@@ -4,14 +4,19 @@ import { mapOfSigns } from './signmap.js';
 
 let voice = null, last = null;                                                     // `last` is the newest full run, for "hear only the 10 strongest waves" and the like
 
+const PIECES = {};                                                                  // a host with a size limit per file: { step: 2 } reads step.onnx.1 and step.onnx.2 (split -n 2)
+
 async function load({ files, base, info }) {
   if (!files) {
     files = {}; const names = ['letters', 'step', 'wave'], got = [0, 0, 0], size = [16153828, 27987583, 16185916];
-    await Promise.all(names.map(async (n, i) => {
-      const r = await fetch(`${base}${n}.onnx`); if (!r.ok) throw new Error(`${n}.onnx did not load (${r.status})`);
+    const piece = async (name, i) => {
+      const r = await fetch(base + name); if (!r.ok) throw new Error(`${name} did not load (${r.status})`);
       const parts = [], reader = r.body.getReader();
-      for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got[i] += value.length; postMessage({ progress: got.reduce((a, b) => a + b) / size.reduce((a, b) => a + b) }); }
-      files[n] = await new Blob(parts).arrayBuffer();
+      for (;;) { const { done, value } = await reader.read(); if (done) return parts; parts.push(value); got[i] += value.length; postMessage({ progress: got.reduce((a, b) => a + b) / size.reduce((a, b) => a + b) }); }
+    };
+    await Promise.all(names.map(async (n, i) => {
+      const parts = await Promise.all(PIECES[n] ? Array.from({ length: PIECES[n] }, (_, k) => piece(`${n}.onnx.${k + 1}`, i)) : [piece(`${n}.onnx`, i)]);
+      files[n] = await new Blob(parts.flat()).arrayBuffer(); if (files[n].byteLength !== size[i]) throw new Error(`${n}.onnx did not arrive whole`);
     }));
     info = await (await fetch(base + 'voice.json')).json();
   }
