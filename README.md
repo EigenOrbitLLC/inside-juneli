@@ -4,7 +4,7 @@ See how a voice made of numbers works. Type a Nepali sentence, hear it, and watc
 
 [Juneli](https://github.com/EigenOrbitLLC/nepali-voice) (जुनेली, "moonlit") is our small Nepali text-to-speech model. This page runs the same three files that we publish, inside your browser. Nothing is sent anywhere: no server, no account, no library.
 
-**Open it: https://eigenorbit.ai/software/inside-juneli/** ([the same page on GitHub](https://eigenorbitllc.github.io/inside-juneli/)). The network is a 60 MB download. A stored first sentence is there at once, so you can look around while it loads.
+[**Open Inside Juneli**](https://eigenorbit.ai/software/inside-juneli/) ([the same page on GitHub](https://eigenorbitllc.github.io/inside-juneli/)). The network is a 60 MB download. A stored first sentence is there at once, so you can look around while it loads.
 
 ## Run your own copy
 
@@ -73,5 +73,11 @@ python training/check.py               the PyTorch code against the published fi
 By [EigenOrbit LLC](https://eigenorbit.ai/), an independent software company in Texas. Code [Apache 2.0](LICENSE), model files [CC BY 4.0](licenses/CC-BY-4.0.txt). Keep the lines in [NOTICE.txt](NOTICE.txt).
 
 The voices learned from [Rasa](https://huggingface.co/datasets/ai4bharat/Rasa) by AI4Bharat, IIT Madras (CC BY 4.0). The small vocoder learned from the one in [Chatterbox](https://github.com/resemble-ai/chatterbox) by Resemble AI (MIT). Neither endorses this work.
+
+## Research and citations
+
+[Try Juneli](https://juneli.eigenorbit.ai/) · [नेपालीमा प्रयोग गर्नुहोस्](https://juneli.eigenorbit.ai/ne/) · [Archived model v1.0.2](https://doi.org/10.5281/zenodo.25626391)
+
+The [paper on Juneli](https://eigenorbit.ai/software/nepali-voice/nepali-voice.pdf) is by Aaron Kaphle at EigenOrbit LLC. The [research index](https://eigenorbitllc.github.io/#cite) lists the paper and the model separately.
 
 To cite the voice, use [CITATION.cff](CITATION.cff): Kaphle, A., & EigenOrbit LLC (2026). *Juneli: a small Nepali voice*. https://doi.org/10.5281/zenodo.25623349
